@@ -148,6 +148,7 @@ function getGreeting() {
 
 export default function HomePage({
   onPresensi,
+  onViewAll,
   employee,
   attendanceRecords = [],
   todayAttendance,
@@ -360,7 +361,7 @@ export default function HomePage({
 
             <button
               className="link-btn"
-              onClick={onPresensi}
+              onClick={onViewAll}
             >
               Lihat Semua
               <ArrowRight size={18} strokeWidth={2.8} />

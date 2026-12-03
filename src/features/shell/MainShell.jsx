@@ -35,13 +35,13 @@ const PAGES = [
     label: 'Presensi',
     icon: MapPin,
     title: 'Presensi',
-    subtitle: 'PresenTech v2.4 • Modul Presensi',
+    subtitle: 'Catat waktu masuk dan pulang kerja',
   },
   {
     label: 'Riwayat',
     icon: History,
     title: 'Riwayat Presensi',
-    subtitle: 'Bab C.4 • Rekap Log Digital Karyawan',
+    subtitle: 'Riwayat kehadiran Anda',
   },
   {
     label: 'Profil',
@@ -354,15 +354,16 @@ export default function MainShell({ onLogout }) {
   // Halaman aplikasi.
   const views = [
     <HomePage
-      key="home"
-      onPresensi={() => setTab(1)}
-      employee={employee}
-      attendanceRecords={attendanceRecords}
-      todayAttendance={todayAttendance}
-      checkedIn={checkedIn}
-      checkedOut={checkedOut}
-      loading={dataLoading}
-      dataError={dataError}
+    key="home"
+    onPresensi={() => setTab(1)}
+    onViewAll={() => setTab(2)}
+    employee={employee}
+    attendanceRecords={attendanceRecords}
+    todayAttendance={todayAttendance}
+    checkedIn={checkedIn}
+    checkedOut={checkedOut}
+    loading={dataLoading}
+    dataError={dataError}
     />,
 
     <AttendancePage
@@ -403,6 +404,7 @@ export default function MainShell({ onLogout }) {
         <Header
           title={PAGES[tab].title}
           subtitle={PAGES[tab].subtitle}
+          employee={employee}
           onProfile={() => setTab(3)}
         />
 
