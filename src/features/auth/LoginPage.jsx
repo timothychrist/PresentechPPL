@@ -59,7 +59,7 @@ export default function LoginPage({ onLogin, loading = false }) {
           </ul>
         </div>
 
-        <div className="brand-foot">Versi Aplikasi v1.0.0 • Universitas Esa Unggul Kelompok 7</div>
+        <div className="brand-foot">Versi Aplikasi v1.0.1 • Universitas Esa Unggul</div>
       </section>
 
       <section className="login-form-side">
