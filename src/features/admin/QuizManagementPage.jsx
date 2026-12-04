@@ -39,9 +39,7 @@ export default function QuizManagementPage() {
 
   const [form, setForm] = useState(EMPTY_FORM);
   const [editingId, setEditingId] = useState(null);
-
-  // list = halaman daftar soal, form = halaman tambah/edit
-  const [view, setView] = useState('list');
+  const [pageMode, setPageMode] = useState('list');
 
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
@@ -77,17 +75,17 @@ export default function QuizManagementPage() {
     return () => unsubscribe();
   }, []);
 
-  function resetForm() {
+  function closeForm() {
     setForm(EMPTY_FORM);
     setEditingId(null);
-    setView('list');
+    setPageMode('list');
     setError('');
   }
 
   function openAddForm() {
     setForm(EMPTY_FORM);
     setEditingId(null);
-    setView('form');
+    setPageMode('form');
     setError('');
     setSuccess('');
   }
@@ -106,7 +104,7 @@ export default function QuizManagementPage() {
     });
 
     setEditingId(question.id);
-    setView('form');
+    setPageMode('form');
     setError('');
     setSuccess('');
   }
@@ -148,6 +146,8 @@ export default function QuizManagementPage() {
       return;
     }
 
+    const wasEditing = Boolean(editingId);
+
     const payload = {
       question: questionText,
       options,
@@ -156,12 +156,10 @@ export default function QuizManagementPage() {
       updatedAt: serverTimestamp(),
     };
 
-    const isEditing = Boolean(editingId);
-
     setSaving(true);
 
     try {
-      if (isEditing) {
+      if (wasEditing) {
         await updateDoc(doc(db, 'quizQuestions', editingId), payload);
       } else {
         await addDoc(collection(db, 'quizQuestions'), {
@@ -170,12 +168,10 @@ export default function QuizManagementPage() {
         });
       }
 
-      setForm(EMPTY_FORM);
-      setEditingId(null);
-      setView('list');
+      closeForm();
 
       setSuccess(
-        isEditing
+        wasEditing
           ? 'Pertanyaan berhasil diperbarui.'
           : 'Pertanyaan berhasil ditambahkan.'
       );
@@ -236,23 +232,25 @@ export default function QuizManagementPage() {
     (question) => question.isActive !== false
   ).length;
 
-  // HALAMAN TAMBAH / EDIT SOAL
-  if (view === 'form') {
+  // HALAMAN FORM TAMBAH / EDIT
+  if (pageMode === 'form') {
     return (
-      <div className="admin-content quiz-management">
+      <div className="admin-content quiz-management quiz-form-page">
         <div className="admin-page-heading">
           <div>
             <div className="admin-eyebrow">MANAJEMEN KUIS</div>
-            <h2>{editingId ? 'Edit Pertanyaan' : 'Tambah Soal'}</h2>
+            <h2>{editingId ? 'Edit Soal' : 'Tambah Soal'}</h2>
             <p>
-              Isi pertanyaan dan pilihan jawaban untuk bank soal kuis.
+              {editingId
+                ? 'Perbarui pertanyaan dan pilihan jawaban kuis.'
+                : 'Buat pertanyaan baru untuk bank soal kuis karyawan.'}
             </p>
           </div>
 
           <button
             type="button"
             className="secondary-btn"
-            onClick={resetForm}
+            onClick={closeForm}
             disabled={saving}
           >
             <ArrowLeft size={17} />
@@ -270,9 +268,7 @@ export default function QuizManagementPage() {
         <section className="card admin-panel quiz-editor">
           <div className="admin-panel-heading">
             <div>
-              <h3>
-                {editingId ? 'Edit Pertanyaan' : 'Form Tambah Pertanyaan'}
-              </h3>
+              <h3>Detail Pertanyaan</h3>
               <p>
                 Isi pertanyaan dan empat pilihan jawaban, lalu tentukan
                 jawaban yang benar.
@@ -359,7 +355,7 @@ export default function QuizManagementPage() {
               <button
                 type="button"
                 className="secondary-btn"
-                onClick={resetForm}
+                onClick={closeForm}
                 disabled={saving}
               >
                 Batal
@@ -378,7 +374,7 @@ export default function QuizManagementPage() {
                 ) : (
                   <>
                     <Save size={17} />
-                    {editingId ? 'Simpan Perubahan' : 'Simpan Pertanyaan'}
+                    {editingId ? 'Simpan Perubahan' : 'Simpan Soal'}
                   </>
                 )}
               </button>
@@ -389,7 +385,7 @@ export default function QuizManagementPage() {
     );
   }
 
-  // HALAMAN DAFTAR SOAL
+  // HALAMAN DAFTAR BANK SOAL
   return (
     <div className="admin-content quiz-management">
       <div className="admin-page-heading">
@@ -479,9 +475,7 @@ export default function QuizManagementPage() {
           <div className="quiz-empty">
             <BookOpen size={38} />
             <strong>Belum ada pertanyaan</strong>
-            <span>
-              Tambahkan soal pertama untuk mulai mengisi bank soal.
-            </span>
+            <span>Tambahkan soal pertama untuk mulai mengisi bank soal.</span>
             <button
               type="button"
               className="primary-btn"
@@ -536,7 +530,9 @@ export default function QuizManagementPage() {
                             {String.fromCharCode(65 + optionIndex)}.
                           </span>
                           <span>{option}</span>
-                          {isCorrect && <CheckCircle2 size={16} />}
+                          {isCorrect && (
+                            <CheckCircle2 size={16} />
+                          )}
                         </div>
                       );
                     })}
