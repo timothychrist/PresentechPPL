@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from 'react';
 import {
   browserLocalPersistence,
@@ -14,6 +13,7 @@ import { auth, db } from './firebase.js';
 import { ToastProvider, useToast } from './core/Toast.jsx';
 import LoginPage from './features/auth/LoginPage.jsx';
 import MainShell from './features/shell/MainShell.jsx';
+import AdminShell from './features/admin/AdminShell.jsx';
 
 function AppContent() {
   const toast = useToast();
@@ -62,10 +62,8 @@ function AppContent() {
 
         setUser(null);
         setRole(null);
-
         toast(error.message || 'Gagal memuat profil pengguna.');
 
-        // Keluar jika profil tidak valid.
         await signOut(auth);
       } finally {
         setLoading(false);
@@ -82,13 +80,10 @@ function AppContent() {
 
       await setPersistence(
         auth,
-        remember
-          ? browserLocalPersistence
-          : browserSessionPersistence
+        remember ? browserLocalPersistence : browserSessionPersistence
       );
 
       await signInWithEmailAndPassword(auth, email, password);
-
       toast('Login berhasil. Memuat dashboard...');
     } catch (error) {
       console.error('Login gagal:', error);
@@ -101,11 +96,7 @@ function AppContent() {
         'auth/network-request-failed': 'Koneksi internet bermasalah.',
       };
 
-      toast(
-        messages[error.code] ||
-        error.message ||
-        'Login gagal. Silakan coba kembali.'
-      );
+      toast(messages[error.code] || error.message || 'Login gagal. Silakan coba kembali.');
     } finally {
       setLoginLoading(false);
     }
@@ -124,7 +115,6 @@ function AppContent() {
     }
   };
 
-  // Tampilan saat memeriksa sesi.
   if (loading) {
     return (
       <div className="login">
@@ -138,43 +128,14 @@ function AppContent() {
     );
   }
 
-  // Pengguna belum login.
   if (!user) {
-    return (
-      <LoginPage
-        onLogin={handleLogin}
-        loading={loginLoading}
-      />
-    );
+    return <LoginPage onLogin={handleLogin} loading={loginLoading} />;
   }
 
-  // Dashboard Admin.
   if (role === 'admin') {
-    return (
-      <div className="login">
-        <section className="login-form-side">
-          <div className="login-form">
-            <h1>Dashboard Admin</h1>
-            <p className="muted">
-              Selamat datang, {user.email}.
-            </p>
-            <p className="muted">
-              Autentikasi Admin berhasil. Modul dashboard Admin
-              website akan kita bangun pada tahap berikutnya.
-            </p>
-            <button
-              className="btn btn-filled btn-lg"
-              onClick={handleLogout}
-            >
-              Keluar dari PresenTech
-            </button>
-          </div>
-        </section>
-      </div>
-    );
+    return <AdminShell onLogout={handleLogout} />;
   }
 
-  // Dashboard Karyawan yang sudah tersedia.
   if (role === 'employee') {
     return <MainShell onLogout={handleLogout} />;
   }

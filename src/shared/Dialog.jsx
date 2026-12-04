@@ -1,19 +1,60 @@
+
 import { useEffect } from 'react';
 
-// Padanan AlertDialog.
-export default function Dialog({ title, children, actions, onClose }) {
+export default function Dialog({
+  title,
+  children,
+  actions,
+  onClose,
+  closeOnOverlay = true,
+  closeOnEscape = true,
+}) {
   useEffect(() => {
-    const onKey = (e) => e.key === 'Escape' && onClose();
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
+    if (!onClose || !closeOnEscape) return undefined;
+
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        onClose();
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [onClose, closeOnEscape]);
+
+  const handleOverlayClick = (event) => {
+    if (
+      closeOnOverlay &&
+      onClose &&
+      event.target === event.currentTarget
+    ) {
+      onClose();
+    }
+  };
 
   return (
-    <div className="scrim" onClick={onClose}>
-      <div className="dialog" role="alertdialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()}>
+    <div
+      className="scrim"
+      onClick={handleOverlayClick}
+    >
+      <div
+        className="dialog"
+        role="alertdialog"
+        aria-modal="true"
+        aria-label={title}
+        onClick={(event) => event.stopPropagation()}
+      >
         <h2>{title}</h2>
+
         <p>{children}</p>
-        <div className="dialog-actions">{actions}</div>
+
+        <div className="dialog-actions">
+          {actions}
+        </div>
       </div>
     </div>
   );

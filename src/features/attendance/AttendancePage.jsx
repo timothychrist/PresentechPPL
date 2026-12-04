@@ -1,5 +1,6 @@
 
 import { useState } from 'react';
+
 import {
   Calendar,
   ChevronDown,
@@ -12,6 +13,7 @@ import {
 } from 'lucide-react';
 
 import { C } from '../../core/colors.js';
+
 import {
   LiveClock,
   formatJam,
@@ -21,6 +23,7 @@ import {
 import AppCard from '../../shared/AppCard.jsx';
 import StatusPill from '../../shared/StatusPill.jsx';
 import TextInput from '../../shared/TextInput.jsx';
+
 import GeofenceMap from './GeofenceMap.jsx';
 import ConfirmDialog from './ConfirmDialog.jsx';
 
@@ -29,40 +32,50 @@ export default function AttendancePage({
   checkedOut,
   onCheckIn,
   onCheckOut,
+  submitting = false,
 }) {
   const [note, setNote] = useState('');
   const [confirm, setConfirm] = useState(null);
-  const [submitting, setSubmitting] = useState(false);
+  const [confirmSubmitting, setConfirmSubmitting] = useState(false);
+
+  // Menggabungkan status proses dari MainShell dan dialog.
+  const isSubmitting = submitting || confirmSubmitting;
 
   const closeConfirm = () => {
-    if (!submitting) {
+    if (!isSubmitting) {
       setConfirm(null);
     }
   };
 
   // Menjalankan check-in/check-out tanpa pemeriksaan GPS.
   const runConfirm = async () => {
-    if (!confirm || submitting) return;
+    if (!confirm || isSubmitting) return;
 
     const action = confirm.action;
     const attendanceNote = note.trim();
 
-    setConfirm(null);
-    setSubmitting(true);
+    if (typeof action !== 'function') {
+      setConfirm(null);
+      return;
+    }
+
+    setConfirmSubmitting(true);
 
     try {
       await action(null, attendanceNote);
       setNote('');
+      setConfirm(null);
     } catch (error) {
       console.error('Proses presensi gagal:', error);
     } finally {
-      setSubmitting(false);
+      setConfirmSubmitting(false);
     }
   };
 
   return (
     <div className="two-col wide-left">
       <div className="stack">
+        {/* Jam dan tanggal */}
         <AppCard>
           <LiveClock>
             {(now) => (
@@ -85,13 +98,17 @@ export default function AttendancePage({
                   <span className="clock">
                     {formatJam(now)}
                   </span>
-                  <span className="clock-zone">WIB</span>
+
+                  <span className="clock-zone">
+                    WIB
+                  </span>
                 </div>
               </div>
             )}
           </LiveClock>
         </AppCard>
 
+        {/* Informasi lokasi kantor */}
         <AppCard>
           <GeofenceMap height={320} />
 
@@ -125,6 +142,7 @@ export default function AttendancePage({
               <div className="muted xs">
                 LOKASI KANTOR
               </div>
+
               <div className="strong sm">
                 Esa Unggul
               </div>
@@ -134,6 +152,7 @@ export default function AttendancePage({
               <div className="muted xs">
                 VALIDASI LOKASI
               </div>
+
               <div className="strong sm">
                 Tidak digunakan
               </div>
@@ -143,10 +162,14 @@ export default function AttendancePage({
       </div>
 
       <div className="stack">
+        {/* Jadwal kerja */}
         <AppCard>
           <div className="row gap8">
             <Clock size={17} color={C.muted} />
-            <h3 className="grow">Jadwal Shift Kerja</h3>
+
+            <h3 className="grow">
+              Jadwal Shift Kerja
+            </h3>
 
             <StatusPill
               text="Sesuai Roster"
@@ -155,15 +178,22 @@ export default function AttendancePage({
           </div>
 
           <div className="select-fake">
-            <span>Shift Reguler (08:00 - 17:00 WIB)</span>
+            <span>
+              Shift Reguler (08:00 - 17:00 WIB)
+            </span>
+
             <ChevronDown size={18} color={C.muted} />
           </div>
         </AppCard>
 
+        {/* Catatan kehadiran */}
         <AppCard>
           <div className="row gap8">
             <StickyNote size={17} color={C.navy} />
-            <h3>Catatan / Keterangan Kehadiran (Opsional)</h3>
+
+            <h3>
+              Catatan / Keterangan Kehadiran (Opsional)
+            </h3>
           </div>
 
           <p
@@ -183,6 +213,7 @@ export default function AttendancePage({
           />
         </AppCard>
 
+        {/* Informasi proses presensi */}
         <div className="notice">
           <ShieldCheck size={20} color={C.navy} />
 
@@ -197,7 +228,9 @@ export default function AttendancePage({
           <div className="row gap8">
             <MapPin size={18} color={C.navy} />
 
-            <b className="grow">Informasi Lokasi Kantor</b>
+            <b className="grow">
+              Informasi Lokasi Kantor
+            </b>
 
             <StatusPill
               text="Informasi Saja"
@@ -205,17 +238,22 @@ export default function AttendancePage({
             />
           </div>
 
-          <p className="muted sm" style={{ marginTop: 10 }}>
+          <p
+            className="muted sm"
+            style={{ marginTop: 10 }}
+          >
             Lokasi kantor ditampilkan sebagai informasi.
             Lokasi perangkat tidak diperiksa ketika melakukan
             presensi.
           </p>
         </AppCard>
 
+        {/* Tombol check-in dan check-out */}
         <div className="stack-sm">
           <button
+            type="button"
             className="btn btn-filled btn-lg"
-            disabled={checkedIn || submitting}
+            disabled={checkedIn || isSubmitting}
             onClick={() =>
               setConfirm({
                 title: 'Check-In Masuk',
@@ -224,7 +262,8 @@ export default function AttendancePage({
             }
           >
             <LogIn size={18} />
-            {submitting
+
+            {isSubmitting
               ? 'Memproses...'
               : checkedIn
                 ? 'Check-In Sudah Tercatat'
@@ -232,8 +271,9 @@ export default function AttendancePage({
           </button>
 
           <button
+            type="button"
             className="btn btn-outlined btn-lg"
-            disabled={!checkedIn || checkedOut || submitting}
+            disabled={!checkedIn || checkedOut || isSubmitting}
             onClick={() =>
               setConfirm({
                 title: 'Check-Out Pulang',
@@ -242,18 +282,23 @@ export default function AttendancePage({
             }
           >
             <LogOut size={18} />
-            {checkedOut
-              ? 'Check-Out Sudah Tercatat'
-              : 'Check-Out Pulang'}
+
+            {isSubmitting
+              ? 'Memproses...'
+              : checkedOut
+                ? 'Check-Out Sudah Tercatat'
+                : 'Check-Out Pulang'}
           </button>
         </div>
       </div>
 
+      {/* Dialog konfirmasi */}
       {confirm && (
         <ConfirmDialog
-          title={confirm.title}
-          onCancel={closeConfirm}
-          onConfirm={runConfirm}
+        title={confirm.title}
+        onCancel={closeConfirm}
+        onConfirm={runConfirm}
+        submitting={isSubmitting}
         />
       )}
     </div>

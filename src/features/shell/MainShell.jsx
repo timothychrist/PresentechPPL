@@ -101,31 +101,8 @@ export default function MainShell({ onLogout }) {
   const [dataError, setDataError] = useState('');
   const [attendanceSubmitting, setAttendanceSubmitting] = useState(false);
 
-  const [zoom, setZoom] = useState(1);
-
   const currentUser = auth.currentUser;
   const uid = currentUser?.uid;
-
-  // Mengatur ukuran tampilan.
-  useEffect(() => {
-    const fit = () => {
-      const width = window.innerWidth;
-
-      setZoom(
-        width > 1100
-          ? Math.min(1.35, Math.max(0.75, width / 1600))
-          : 1
-      );
-    };
-
-    fit();
-
-    window.addEventListener('resize', fit);
-
-    return () => {
-      window.removeEventListener('resize', fit);
-    };
-  }, []);
 
   // Listener profil dan riwayat presensi.
   useEffect(() => {
@@ -135,9 +112,11 @@ export default function MainShell({ onLogout }) {
       setProfileLoading(false);
       setAttendanceLoading(false);
       setDataError('Sesi pengguna tidak ditemukan.');
-      return;
+      return undefined;
     }
 
+    setEmployee(null);
+    setAttendanceRecords([]);
     setProfileLoading(true);
     setAttendanceLoading(true);
     setDataError('');
@@ -152,8 +131,6 @@ export default function MainShell({ onLogout }) {
             uid: snapshot.id,
             ...snapshot.data(),
           });
-
-          setDataError('');
         } else {
           setEmployee(null);
           setDataError('Data profil karyawan tidak ditemukan.');
@@ -273,7 +250,7 @@ export default function MainShell({ onLogout }) {
 
         const payload = {
           uid,
-          name: employeeData.name || currentUser.displayName || '',
+          name: employeeData.name || currentUser?.displayName || '',
           dateKey,
           attendanceDate: serverTimestamp(),
           checkInAt: serverTimestamp(),
@@ -351,49 +328,63 @@ export default function MainShell({ onLogout }) {
     }
   };
 
-  // Halaman aplikasi.
-  const views = [
-    <HomePage
-    key="home"
-    onPresensi={() => setTab(1)}
-    onViewAll={() => setTab(2)}
-    employee={employee}
-    attendanceRecords={attendanceRecords}
-    todayAttendance={todayAttendance}
-    checkedIn={checkedIn}
-    checkedOut={checkedOut}
-    loading={dataLoading}
-    dataError={dataError}
-    />,
+  // Hanya render halaman yang sedang dipilih.
+  const renderActivePage = () => {
+    switch (tab) {
+      case 0:
+        return (
+          <HomePage
+            onPresensi={() => setTab(1)}
+            onViewAll={() => setTab(2)}
+            employee={employee}
+            attendanceRecords={attendanceRecords}
+            todayAttendance={todayAttendance}
+            checkedIn={checkedIn}
+            checkedOut={checkedOut}
+            loading={dataLoading}
+            dataError={dataError}
+          />
+        );
 
-    <AttendancePage
-      key="attendance"
-      checkedIn={checkedIn}
-      checkedOut={checkedOut}
-      onCheckIn={checkIn}
-      onCheckOut={checkOut}
-    />,
+      case 1:
+        return (
+          <AttendancePage
+            checkedIn={checkedIn}
+            checkedOut={checkedOut}
+            onCheckIn={checkIn}
+            onCheckOut={checkOut}
+            submitting={attendanceSubmitting}
+          />
+        );
 
-    <HistoryPage
-      key="history"
-      filter={historyFilter}
-      onFilter={setHistoryFilter}
-      attendanceRecords={attendanceRecords}
-      loading={attendanceLoading}
-      dataError={dataError}
-    />,
+      case 2:
+        return (
+          <HistoryPage
+            filter={historyFilter}
+            onFilter={setHistoryFilter}
+            attendanceRecords={attendanceRecords}
+            loading={attendanceLoading}
+            dataError={dataError}
+          />
+        );
 
-    <ProfilePage
-      key="profile"
-      onLogout={onLogout}
-      employee={employee}
-      loading={profileLoading}
-      dataError={dataError}
-    />,
-  ];
+      case 3:
+        return (
+          <ProfilePage
+            onLogout={onLogout}
+            employee={employee}
+            loading={profileLoading}
+            dataError={dataError}
+          />
+        );
+
+      default:
+        return null;
+    }
+  };
 
   return (
-    <div className="shell" style={{ '--z': zoom }}>
+    <div className="shell">
       <Sidebar
         items={PAGES}
         tab={tab}
@@ -409,17 +400,11 @@ export default function MainShell({ onLogout }) {
         />
 
         <main className="shell-body">
-          {views.map((view, index) => (
-            <section
-              key={index}
-              className="tab"
-              hidden={tab !== index}
-            >
-              <div className="tab-inner">
-                {view}
-              </div>
-            </section>
-          ))}
+          <section className="tab">
+            <div className="tab-inner">
+              {renderActivePage()}
+            </div>
+          </section>
         </main>
       </div>
     </div>
